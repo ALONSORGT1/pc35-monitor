@@ -183,6 +183,7 @@ dialog.detalle::backdrop { background: rgba(8, 14, 24, .6); }
 .msg.user { align-self: flex-end; max-width: min(88%, 34rem); background: var(--user-bg); color: var(--user-ink); padding: .6rem .9rem; border-radius: 1.1rem 1.1rem .3rem 1.1rem; white-space: pre-wrap; }
 .msg.user .meta { color: inherit; opacity: .8; text-align: right; }
 .msg.assistant { align-self: stretch; }
+.msg.pendiente { color: var(--ink-2); font-style: italic; }
 .btn-cerrar { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: .7rem; }
 .btn-cerrar:hover { border-color: var(--accent); color: var(--accent); }
 

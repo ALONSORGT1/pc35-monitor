@@ -30,9 +30,31 @@ async function cargarTabla() {
   } catch (e) { ui.error(e.message); }
 }
 
+// Conversación abierta en el detalle (null si el diálogo está cerrado) y número de la última consulta,
+// para descartar respuestas viejas si dos avisos WebSocket llegan casi juntos.
+let abierta = null;
+let consulta = 0;
+
 async function verDetalle(conv) {
-  try { ui.detalle(conv, (await api.mensajes(conv.id)).items || []); }
-  catch (e) { ui.error(e.message); }
+  abierta = conv;
+  await refrescarDetalle();
+}
+
+async function refrescarDetalle() {
+  const conv = abierta;
+  if (!conv) return;
+  const n = ++consulta;
+  try {
+    const items = (await api.mensajes(conv.id)).items || [];
+    if (n === consulta && abierta === conv) ui.detalle(conv, items);
+  } catch (e) { if (n === consulta) ui.error(e.message); }
+}
+
+// Un aviso de la conversación abierta (pregunta recibida o respuesta lista) actualiza el detalle al instante.
+function eventoEnVivo(e) {
+  ui.evento(e);
+  resincronizar();
+  if (abierta && e.conversation_id === abierta.id) refrescarDetalle();
 }
 
 // Resincronización por REST (tras evento WSS o reconexión), con antirrebote.
@@ -45,11 +67,12 @@ $("filtros").addEventListener("submit", (e) => { e.preventDefault(); pagina = 1;
 $("btn-ant").addEventListener("click", () => { pagina = Math.max(1, pagina - 1); cargarTabla(); });
 $("btn-sig").addEventListener("click", () => { pagina += 1; cargarTabla(); });
 $("detalle-cerrar").addEventListener("click", () => $("detalle").close());
+$("detalle").addEventListener("close", () => { abierta = null; consulta++; });
 
 cargarResumen();
 cargarTabla();
 conectar({
   onEstado: ui.estadoWs,
-  onEvento: (e) => { ui.evento(e); resincronizar(); },
-  onReconectado: resincronizar,
+  onEvento: eventoEnVivo,
+  onReconectado: () => { resincronizar(); refrescarDetalle(); }, // los eventos perdidos no se reenvían
 });

@@ -119,8 +119,13 @@ export function paginacion(pagina, hayAnterior, haySiguiente) {
 }
 
 export function detalle(conv, msgs) {
+  const cuerpo = $("detalle-cuerpo");
+  const yaAbierto = $("detalle").open;
+  // Si la persona venía leyendo el final, se sigue el final; si subió a leer, no se le mueve nada.
+  const alFinal = !yaAbierto || cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight < 80;
+  const previo = cuerpo.scrollTop;
   $("detalle-titulo").textContent = `${conv.titulo} · ${conv.tema}`;
-  $("detalle-cuerpo").replaceChildren(...msgs.map((m) => {
+  const nodos = msgs.map((m) => {
     const d = document.createElement("div");
     d.className = `msg ${m.rol}`;
     if (m.rol === "assistant") {
@@ -137,8 +142,19 @@ export function detalle(conv, msgs) {
     s.textContent = `${m.rol === "user" ? "Pregunta" : "Respuesta"} · ${hora(m.creado_en)}`;
     d.append(s);
     return d;
-  }));
-  if (!$("detalle").open) $("detalle").showModal();
+  });
+  // La pregunta ya llegó pero la respuesta aún no: se muestra mientras la IA responde.
+  const ultimo = msgs[msgs.length - 1];
+  if (ultimo && ultimo.rol === "user" && ultimo.estado !== "completado") {
+    const p = document.createElement("div");
+    p.className = "msg assistant pendiente";
+    p.setAttribute("role", "status");
+    p.textContent = "Generando respuesta…";
+    nodos.push(p);
+  }
+  cuerpo.replaceChildren(...nodos);
+  if (!yaAbierto) $("detalle").showModal();
+  cuerpo.scrollTop = alFinal ? cuerpo.scrollHeight : previo;
 }
 
 export function evento(e) {
