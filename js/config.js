@@ -1,4 +1,4 @@
-// Solo datos públicos. El Monitor es público y muestra únicamente datos ficticios.
+// Solo configuración pública: no hay tickets, JWT ni claves en este archivo.
 export const CONFIG = {
   // Invoke URL de pc35-http-api (HTTP API de API Gateway), sin "/" final.
   API_BASE: "https://knz1u5xv4c.execute-api.us-east-1.amazonaws.com",
