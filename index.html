@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.5 Plataforma conversacional · Monitor</title>
+  <meta name="description" content="Monitor público en tiempo real (datos ficticios): REST y WebSocket de API Gateway.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <header class="hero text-white">
+    <div class="container py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+          <p class="eyebrow mb-1">Inteligencia artificial aplicada a las TIC · Práctica 3.5</p>
+          <h1 class="h2 fw-bold mb-0">Plataforma conversacional · Monitor</h1>
+        </div>
+        <div class="ws-estado" role="status" aria-live="polite">
+          <span id="ws-punto" class="punto off" aria-hidden="true"></span>
+          <span id="ws-texto">Desconectado</span>
+        </div>
+      </div>
+      <div class="alert alert-warning py-2 mt-3 mb-0" role="note">
+        <strong>Monitor público (modo demo).</strong> Muestra únicamente contenido ficticio; no hay inicio de sesión. No cargues datos privados.
+      </div>
+    </div>
+  </header>
+
+  <main class="container my-4">
+    <div id="area-error" class="alert alert-danger d-none" role="alert"></div>
+
+    <section aria-labelledby="t-kpi" class="mb-4">
+      <h2 id="t-kpi" class="visually-hidden">Indicadores</h2>
+      <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="card kpi"><div class="card-body"><span class="kpi-n" id="kpi-conversaciones">–</span><span class="kpi-l">Conversaciones</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card kpi"><div class="card-body"><span class="kpi-n" id="kpi-mensajes">–</span><span class="kpi-l">Mensajes</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card kpi"><div class="card-body"><span class="kpi-n" id="kpi-temas">–</span><span class="kpi-l">Temas</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card kpi"><div class="card-body"><span class="kpi-n" id="kpi-actividad">–</span><span class="kpi-l">Eventos últimas 24 h</span></div></div></div>
+      </div>
+    </section>
+
+    <section class="row g-4 mb-4" aria-label="Gráficas">
+      <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100"><div class="card-body">
+          <h2 class="h6">Actividad diaria (mensajes por fecha UTC)</h2>
+          <div class="grafica"><canvas id="graf-diaria" role="img" aria-label="Mensajes por día"></canvas></div>
+          <p id="diaria-vacia" class="text-muted small mb-0 d-none">Sin actividad registrada.</p>
+        </div></div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100"><div class="card-body">
+          <h2 class="h6">Conversaciones por tema</h2>
+          <div class="grafica"><canvas id="graf-temas" role="img" aria-label="Conversaciones por tema"></canvas></div>
+          <ul id="lista-temas" class="list-unstyled small mb-0 mt-2"></ul>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="card shadow-sm border-0 mb-4" aria-labelledby="t-tabla">
+      <div class="card-body">
+        <h2 id="t-tabla" class="h6 mb-3">Conversaciones</h2>
+        <form id="filtros" class="row g-2 align-items-end mb-3" novalidate>
+          <div class="col-sm-4"><label for="f-tema" class="form-label">Tema</label><select id="f-tema" class="form-select"><option value="">Todos</option></select></div>
+          <div class="col-6 col-sm-3"><label for="f-desde" class="form-label">Desde (UTC)</label><input type="date" id="f-desde" class="form-control"></div>
+          <div class="col-6 col-sm-3"><label for="f-hasta" class="form-label">Hasta (UTC)</label><input type="date" id="f-hasta" class="form-control"></div>
+          <div class="col-sm-2 d-grid"><button class="btn btn-primary" type="submit">Filtrar</button></div>
+        </form>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-2">
+            <caption class="visually-hidden">Conversaciones ficticias; selecciona una fila para ver sus mensajes</caption>
+            <thead><tr><th scope="col">Título</th><th scope="col">Tema</th><th scope="col" class="text-end">Mensajes</th><th scope="col">Creada (local)</th><th scope="col">Detalle</th></tr></thead>
+            <tbody id="tabla"></tbody>
+          </table>
+        </div>
+        <p id="tabla-vacia" class="text-muted small d-none">No hay conversaciones con esos filtros.</p>
+        <nav class="d-flex justify-content-between align-items-center" aria-label="Paginación">
+          <button type="button" id="btn-ant" class="btn btn-outline-secondary btn-sm">Anterior</button>
+          <span class="small text-muted">Página <span id="pagina">1</span></span>
+          <button type="button" id="btn-sig" class="btn btn-outline-secondary btn-sm">Siguiente</button>
+        </nav>
+      </div>
+    </section>
+
+    <section class="card shadow-sm border-0" aria-labelledby="t-eventos">
+      <div class="card-body">
+        <h2 id="t-eventos" class="h6">Eventos en vivo (WebSocket)</h2>
+        <p id="eventos-vacio" class="text-muted small mb-0">Esperando eventos <code>message.completed</code>…</p>
+        <ul id="eventos" class="list-group list-group-flush small" aria-live="polite"></ul>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detalle" aria-labelledby="detalle-titulo">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <h2 id="detalle-titulo" class="h6 mb-0"></h2>
+      <button type="button" id="detalle-cerrar" class="btn-close" aria-label="Cerrar"></button>
+    </div>
+    <div id="detalle-cuerpo" class="detalle-cuerpo"></div>
+  </dialog>
+
+  <footer class="py-3 border-top bg-white">
+    <div class="container small text-muted text-center">Alonso Ramírez · Práctica 3.5, Inteligencia artificial aplicada a las TIC (ITP) · Solo datos ficticios.</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
